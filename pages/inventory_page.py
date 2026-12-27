@@ -1,3 +1,5 @@
+
+from selenium.common.exceptions import StaleElementReferenceException
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.common.by import By
@@ -21,11 +23,21 @@ class InventoryPage:
         return [float(item.text.replace("$", "")) for item in items]
 
     def names(self):
-        items = self.driver.find_elements(
-            By.CLASS_NAME, "inventory_item_name"
+        wait = WebDriverWait(
+            self.driver,
+            10,
+            ignored_exceptions=(StaleElementReferenceException,)
         )
-        return [item.text for item in items]
-    
+
+        return wait.until(
+            lambda driver: [
+                item.text
+                for item in driver.find_elements(
+                    By.CLASS_NAME, "inventory_item_name"
+                )
+            ] or False
+        )
+
     def add_to_cart(self, product_id):
         self.driver.find_element(
             By.ID, f"add-to-cart-{product_id}"
@@ -41,7 +53,7 @@ class InventoryPage:
             By.CLASS_NAME, "shopping_cart_badge"
         )
         return int(badges[0].text) if badges else 0
-    
+
     def open_cart(self):
         self.driver.find_element(
             By.CLASS_NAME, "shopping_cart_link"
@@ -50,5 +62,3 @@ class InventoryPage:
         WebDriverWait(self.driver, 10).until(
             EC.url_contains("cart.html")
         )
-
-
